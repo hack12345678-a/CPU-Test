@@ -1,49 +1,69 @@
-
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="fa" dir="rtl">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CPU Stress Test</title>
+<title>تست فشار CPU</title>
 <style>
-body {
-  background: #111;
-  color: white;
-  font-family: Arial, sans-serif;
-  text-align: center;
-  padding: 30px;
-}
+  body{font-family:system-ui,sans-serif;max-width:680px;margin:32px auto;padding:0 16px;line-height:1.7;background:#10141c;color:#f2f4f8}
+  .card{background:#1b2230;border-radius:16px;padding:20px}
+  button{font:inherit;border:0;border-radius:10px;padding:12px 20px;margin:8px 4px;cursor:pointer}
+  #start{background:#36a269;color:white} #stop{background:#d64b4b;color:white}
+  input{font:inherit;width:90px;padding:8px;border-radius:8px}
+  .muted{color:#bac3d2;font-size:.95rem}
+  #status{font-weight:700}
 </style>
 </head>
 <body>
-<h1>CPU Stress Test</h1>
-<p id="status">Starting CPU test...</p>
-
+<div class="card">
+  <h1>تست فشار پردازنده (CPU)</h1>
+  <p>این نسخه محاسبات را داخل خود مرورگر و روی گوشی انجام می‌دهد.</p>
+  <p>پردازنده‌های منطقی شناسایی‌شده: <b id="available">…</b></p>
+  <p class="muted">برای جلوگیری از داغ‌شدن، تعداد را کم نگه دارید و تست را کوتاه انجام دهید.</p>
+  <p class="muted">تست پس از باز شدن صفحه به‌صورت خودکار آغاز می‌شود.</p>
+  <p id="status">وضعیت: متوقف</p>
+  <p id="elapsed">زمان اجرا: 0 ثانیه</p>
+</div>
 <script>
-const cores = navigator.hardwareConcurrency || 2;
-const workerCode = `
+"use strict";
+const available = Math.max(1, navigator.hardwareConcurrency || 2);
+const workerCount = Math.min(available, 4); // محدود برای کاهش خطر داغ‌شدن
+let workers = [];
+let startedAt = Date.now();
+
+const workerSource = `
+let running = true;
 let x = 1;
 function work() {
+  if (!running) return;
   for (let i = 0; i < 50000; i++) {
     x = (x + 3 + 7) % 1000000007;
   }
-  setTimeout(work, 0);
+  if (running) setTimeout(work, 0);
 }
 work();
 `;
 
-const blob = new Blob([workerCode], {
-  type: "application/javascript"
-});
+const workerUrl = URL.createObjectURL(new Blob([workerSource], {type:"text/javascript"}));
+const status = document.getElementById("status");
+const elapsed = document.getElementById("elapsed");
 
-const url = URL.createObjectURL(blob);
-
-for (let i = 0; i < cores; i++) {
-  new Worker(url);
+try {
+  for (let i = 0; i < workerCount; i++) {
+    workers.push(new Worker(workerUrl));
+  }
+  status.textContent = "وضعیت: تست CPU به‌صورت خودکار در حال اجراست (" + workerCount + " Worker)";
+  const timer = setInterval(() => {
+    elapsed.textContent = "زمان اجرا: " + Math.floor((Date.now() - startedAt) / 1000) + " ثانیه";
+  }, 250);
+} catch (err) {
+  status.textContent = "مرورگر اجازه اجرای Worker را نداد.";
 }
-
-document.getElementById("status").textContent =
-  "CPU test running on " + cores + " workers";
+window.addEventListener("pagehide", () => {
+  for (const w of workers) {
+    try { w.terminate(); } catch (_) {}
+  }
+});
 </script>
 </body>
 </html>
