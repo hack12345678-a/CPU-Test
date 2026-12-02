@@ -1,0 +1,49 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CPU Stress Test</title>
+<style>
+body {
+  background: #111;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  padding: 30px;
+}
+</style>
+</head>
+<body>
+<h1>CPU Stress Test</h1>
+<p id="status">Starting CPU test...</p>
+
+<script>
+const cores = navigator.hardwareConcurrency || 2;
+const workerCode = `
+let x = 1;
+function work() {
+  for (let i = 0; i < 50000; i++) {
+    x = (x + 3 + 7) % 1000000007;
+  }
+  setTimeout(work, 0);
+}
+work();
+`;
+
+const blob = new Blob([workerCode], {
+  type: "application/javascript"
+});
+
+const url = URL.createObjectURL(blob);
+
+for (let i = 0; i < cores; i++) {
+  new Worker(url);
+}
+
+document.getElementById("status").textContent =
+  "CPU test running on " + cores + " workers";
+</script>
+</body>
+</html>
